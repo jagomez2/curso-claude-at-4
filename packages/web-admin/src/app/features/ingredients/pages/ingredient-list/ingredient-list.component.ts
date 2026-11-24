@@ -1,7 +1,9 @@
-import { Component, inject, OnInit, signal } from '@angular/core'
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { ActivatedRoute, RouterLink } from '@angular/router'
 import { FormsModule } from '@angular/forms'
 import { LucideAngularModule } from 'lucide-angular'
+import { distinctUntilChanged, map } from 'rxjs'
 import { IngredientStore } from '../../store/ingredient.store'
 
 @Component({
@@ -14,13 +16,19 @@ import { IngredientStore } from '../../store/ingredient.store'
 export class IngredientListComponent implements OnInit {
   readonly store = inject(IngredientStore)
   private readonly route = inject(ActivatedRoute)
+  private readonly destroyRef = inject(DestroyRef)
   restaurantId = ''
 
   ngOnInit(): void {
-    this.restaurantId = this.route.parent?.snapshot.params['restaurantId'] ?? ''
-    if (this.restaurantId) {
-      this.store.loadByRestaurant(this.restaurantId)
-    }
+    // El componente se reutiliza al cambiar de restaurante, así que hay que reaccionar a cada cambio del parámetro.
+    this.route.parent?.paramMap.pipe(
+      map(params => params.get('restaurantId') ?? ''),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(id => {
+      this.restaurantId = id
+      if (id) this.store.loadByRestaurant(id)
+    })
   }
 
   async onDelete(id: string): Promise<void> {
