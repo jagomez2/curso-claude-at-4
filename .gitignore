@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+
+# Angular / build
+.angular/
+dist/
+*.tsbuildinfo
+
+# Base de datos local (se regenera con `npm run seed`)
+*.db
+
+# Entorno
+.env
+.env.*
+
+# Sistema
+.DS_Store
